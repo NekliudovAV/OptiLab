@@ -7,7 +7,7 @@ from plotly.subplots import make_subplots
 import matplotlib.pyplot as plt
 import numpy as np
 import inspect
-from optmodel_utils import get_sigma_U
+from optilab.optmodel_utils import get_sigma_U
 import json
 
 # Необходимо подготовить функицию, демонстрирующую характеристики оборудования:
