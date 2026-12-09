@@ -3,7 +3,7 @@ from tqdm import tqdm_notebook as tqdm
 from joblib import Parallel, delayed, cpu_count
 from pyomo.environ import *
 from optilab.df2block import *
-from pyomo_utils import list_constraint,list_ovjective,gen_report,gen_report2
+from optilab.pyomo_utils import list_constraint,list_ovjective,gen_report,gen_report2
 from pyomo.environ import *
 from sympy import symbols, sympify, parse_expr
 
