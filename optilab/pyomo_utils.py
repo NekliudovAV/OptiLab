@@ -9,6 +9,70 @@ import cloudpickle
 import base64
 import pandas as pd
 
+# Передача ограничений на переменные модели через DF
+def add_Lims_2Model(m,Lims):
+    # Добавление ограничений на переменные
+    # m оптимизационная модель
+    # Lims ограничения
+    def reset_ub(m,NameObjs=None):
+        if NameObjs is None:
+            NameObjs=['TA3','TA5','TA6','TA7','TA9','TA10','TA11','TA12','TA13','KA3',
+                      'KA4','KA10','KA11','KA12','KA13','KA14','KA15','KA10',
+                      'BROU17','BROU1','BROU2','ROU3','ROU4']
+        for NameObj in NameObjs:
+            try:
+                c=getattr(m,NameObj)
+                c.Vars.setub(None)
+            except:
+                print('Элемент не найден!')
+    reset_ub(m)            
+    
+    # Убираем ограничения снизу
+    NotCrated=1
+    for var in m.component_data_objects(Constraint):
+        if str(var.getname())=='Eq_Min[1]':
+            NotCrated=0 
+    if NotCrated:
+        m.Eq_Min=ConstraintList()
+    else:
+        for i in m.Eq_Min.id_index_map().values():
+            m.Eq_Min[i].deactivate()
+
+    # Задаём ограничения
+    for i in range(Lims.shape[0]):
+        Temp=Lims.index[i]
+        temp=Temp.split('.')
+        if len(temp)>1:
+            Obj=temp[0]
+            VarName=temp[1]
+        else:
+            Obj=''
+            VarName=temp[0]
+        
+        # Заходим в переменные:
+        try:
+            #print(Obj,'-',VarName)
+            if len(Obj)==0:
+                Var_=m.Vars[0,VarName]
+            else:
+                c=getattr(m,Obj)
+                Var_=c.Vars[0,VarName]
+            #print(Obj,'-',VarName,'OK')
+            if not np.isnan(Lims.iloc[i]['Max']):
+                value=Lims.iloc[i]['Max']
+                Var_.setub(value)
+                print(Obj,'-',VarName,'Max:',Lims.iloc[i]['Max'])
+                
+            if not np.isnan(Lims.iloc[i]['Min']):
+                print(Obj,'-',VarName,'Min:',Lims.iloc[i]['Min'])
+                value=Lims.iloc[i]['Min']
+                if len(Obj)>0:
+                    m.Eq_Min.add(c.State*value<=Var_)
+                else:
+                    m.Eq_Min.add(value<=Var_)
+        except:
+            print(Obj,'-',VarName,'Not Found!')    
+
 # Список ограничений
 def list_constraint(m):
     Vars=[]
