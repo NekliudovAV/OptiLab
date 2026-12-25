@@ -9,6 +9,63 @@ import cloudpickle
 import base64
 import pandas as pd
 
+# Расчёт модели. Подумать куда сохранить
+def calc_model2(m, time):
+    # (имя_солвера, опции, баннер_перед_попыткой)
+    attempts = [
+        ('scip',
+         {'limits/gap': 0.01, 'limits/time': 20},
+         'Попытка номер 1: scip :default'),
+        ('scip',
+         {'numerics/feastol': 0.001, 'limits/gap': 0.001,
+          'numerics/epsilon': 1e-12, 'numerics/sumepsilon': 1e-12,
+          'limits/time': 20},
+         'Попытка номер 2: scip :numerics/epsilon: 1e-12, numerics/sumepsilon: 1e-12'),
+        ('cbc',
+         {'limits/gap': 0.01, 'limits/time': 20},
+         'Попытка номер 3: cbc'),
+    ]
+
+    def run(solver_name, options):
+        opt = SolverFactory(solver_name)
+        opt.options.update(options)
+        return opt.solve(m, tee=False)
+
+    # --- Цепочка попыток ---
+    status, Flag = None, 0
+    for i, (solver_name, options, banner) in enumerate(attempts, start=1):
+        #if banner:
+        #    print(banner)
+        try:
+            status = run(solver_name, options)
+            if status.solver.termination_condition != TerminationCondition.infeasible:
+                Flag = i
+                print (banner,' Ок!')
+                print(status['Solver'])
+                break
+            else:
+                print(banner,'Расчёт не сошёлся!')
+                
+        except Exception:
+            if i == len(attempts):
+                print(f'Расчёт не выполнен даже за {len(attempts)} итерации!')
+                raise
+                
+
+    # --- Отчёт ---
+    r = clsTurbineOpt.gen_report(m)
+    if r.shape[0] > 1:
+        out1 = r.drop(labels=r.index[r.index > 0], axis=0)
+    else:
+        out1 = r
+    out1 = out1.copy()
+    out1['time'] = time
+    out1 = out1.set_index('time')
+    out1['Flag'] = Flag
+    return out1, status
+    
+out2_,status=calc_model2(m1,strtime)    
+
 # Передача ограничений на переменные модели через DF
 def add_Lims_2Model(m,Lims):
     # Добавление ограничений на переменные
